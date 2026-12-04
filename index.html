@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CampusSwap — Borrow. Share. Save.</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04121a;
+    --panel: rgba(255,255,255,.07);
+    --border: rgba(255,255,255,.14);
+    --text: #eafff8;
+    --muted: #9fbab4;
+    --green: #00ffb2;
+    --blue: #37d5ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "Poppins", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  canvas#wave { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  .noise {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0,255,178,.12), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(55,213,255,.10), transparent 45%);
+  }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 5vw;
+    backdrop-filter: blur(18px);
+    background: rgba(4,18,26,.55);
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; cursor: pointer; }
+
+  .logo-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    display: grid; place-items: center; color: #04121a; font-weight: 900;
+  }
+
+  .nav-links { display: flex; gap: 8px; }
+
+  .nav-link {
+    padding: 9px 16px; border-radius: 999px; color: var(--muted);
+    cursor: pointer; font-size: 14px; transition: .25s;
+  }
+  .nav-link:hover { color: #fff; background: rgba(255,255,255,.07); }
+  .nav-link.active {
+    color: #04121a; font-weight: 600;
+    background: linear-gradient(90deg, var(--green), var(--blue));
+  }
+
+  .nav-actions { display: flex; gap: 10px; }
+
+  .cta {
+    padding: 10px 20px; border-radius: 999px; border: none;
+    background: linear-gradient(90deg, var(--green), var(--blue));
+    color: #04121a; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .cta.outline {
+    background: transparent; color: #7dffd8;
+    border: 1px solid rgba(0,255,178,.5);
+  }
+  .cta.outline:hover { background: rgba(0,255,178,.12); color: #fff; }
+
+  main { position: relative; z-index: 5; }
+
+  /* ---------- PAGES + SIMPLE SWITCH ANIMATION ---------- */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; animation: pageIn .4s ease-out; }
+
+  .auth-page { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 110px 5vw 50px; }
+  .auth-page.active { display: flex; animation: pageIn .4s ease-out; }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page.active, .auth-page.active { animation: none; }
+  }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 110px 6vw 60px;
+  }
+  .hero-inner { max-width: 980px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(0,255,178,.10);
+    border: 1px solid rgba(0,255,178,.35);
+    color: #7dffd8; font-size: 13px; margin-bottom: 24px;
+  }
+
+  h1 { font-size: clamp(40px, 7.5vw, 88px); line-height: 1.03; font-weight: 800; letter-spacing: -2px; }
+
+  .gradient {
+    background: linear-gradient(90deg, var(--green), var(--blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  .hero p { margin: 20px auto 0; max-width: 640px; color: var(--muted); font-size: 18px; }
+
+  .search {
+    margin: 34px auto 0; width: min(660px, 94vw);
+    display: flex; gap: 8px; padding: 8px; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+  }
+  .search input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #fff; padding: 12px 18px; font-size: 16px; font-family: inherit;
+  }
+  .search input::placeholder { color: #8fa9a4; }
+  .search button {
+    border: none; border-radius: 999px; padding: 12px 24px; font-weight: 700;
+    color: #04121a; background: linear-gradient(90deg, var(--green), var(--blue)); cursor: pointer;
+  }
+
+  .hero-btns { margin-top: 26px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .hero-stats {
+    margin-top: 44px; display: flex; justify-content: center;
+    gap: clamp(24px, 6vw, 70px); flex-wrap: wrap;
+  }
+  .stat b { display: block; font-size: 30px; color: #7dffd8; }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  .section { padding: 90px 6vw; }
+  .section-head { max-width: 760px; margin-bottom: 40px; }
+  .eyebrow { color: #7dffd8; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
+  h2 { font-size: clamp(30px, 4.5vw, 52px); font-weight: 700; letter-spacing: -1px; }
+  .section-head p { color: var(--muted); margin-top: 14px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 22px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 24px; overflow: hidden; cursor: pointer;
+    transition: .3s; backdrop-filter: blur(14px);
+  }
+  .card:hover {
+    transform: translateY(-7px); border-color: rgba(0,255,178,.45);
+    box-shadow: 0 25px 60px rgba(0,255,178,.10);
+  }
+
+  .thumb {
+    height: 170px; display: grid; place-items: center; font-size: 54px;
+    background: linear-gradient(135deg, rgba(0,255,178,.16), rgba(55,213,255,.12));
+  }
+  .card-body { padding: 18px; }
+
+  .tag {
+    display: inline-block; font-size: 11px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(0,255,178,.13); color: #7dffd8; margin-bottom: 10px;
+  }
+
+  .card h3 { font-size: 18px; }
+  .card p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  .card-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 16px; font-size: 12px; color: var(--muted);
+  }
+  .available { color: #7dffd8; font-weight: 600; }
+
+  .item-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: start; }
+
+  .big-thumb {
+    height: 380px; border-radius: 30px; display: grid; place-items: center; font-size: 110px;
+    background: linear-gradient(135deg, rgba(0,255,178,.18), rgba(55,213,255,.12));
+    border: 1px solid var(--border);
+  }
+
+  .glass {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 28px; padding: 30px; backdrop-filter: blur(16px);
+  }
+
+  .price-row { display: flex; justify-content: space-between; align-items: center; margin: 24px 0; }
+  .price { font-size: 30px; font-weight: 800; color: #7dffd8; }
+
+  .btn {
+    width: 100%; padding: 16px; border-radius: 16px; border: none;
+    font-family: inherit; font-size: 16px; font-weight: 700; color: #04121a;
+    background: linear-gradient(90deg, var(--green), var(--blue)); cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: #fff; border: 1px solid var(--border); margin-top: 12px; }
+
+  .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+  .spec { background: rgba(255,255,255,.05); padding: 14px; border-radius: 16px; font-size: 13px; }
+  .spec span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+
+  input, select, textarea {
+    width: 100%; background: rgba(255,255,255,.06); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; color: #fff;
+    font-family: inherit; outline: none; font-size: 15px;
+  }
+  select option { background: #07202b; color: #fff; }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(0,255,178,.55); box-shadow: 0 0 0 4px rgba(0,255,178,.10);
+  }
+  .full { grid-column: 1 / -1; }
+
+  /* AUTH */
+  .auth-box { width: min(480px, 100%); }
+  .auth-box.wide { width: min(620px, 100%); }
+  .auth-head { text-align: center; margin-bottom: 26px; }
+  .auth-head .logo-mark { margin: 0 auto 14px; width: 46px; height: 46px; font-size: 20px; }
+  .auth-head h2 { font-size: 30px; }
+  .auth-head p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .auth-row { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 22px; font-size: 13px; color: var(--muted); }
+  .auth-row label { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .auth-row input[type=checkbox], .check input { width: auto; accent-color: #00c98d; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); }
+  .check input { margin-top: 3px; }
+  .switch { text-align: center; margin-top: 22px; font-size: 14px; color: var(--muted); }
+  .switch a, .auth-row a { color: #7dffd8; cursor: pointer; text-decoration: none; }
+  .switch a:hover, .auth-row a:hover { text-decoration: underline; }
+
+  /* DASHBOARD */
+  .dashboard-grid { display: grid; grid-template-columns: 300px 1fr; gap: 26px; }
+  .profile { text-align: center; }
+  .avatar {
+    width: 84px; height: 84px; margin: 0 auto 16px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 30px;
+    background: linear-gradient(135deg, var(--green), var(--blue)); color: #04121a; font-weight: 800;
+  }
+  .impact-box {
+    margin-top: 24px; padding: 20px; border-radius: 20px;
+    background: rgba(0,255,178,.08); border: 1px solid rgba(0,255,178,.28);
+  }
+  .request {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 18px; border-radius: 18px; background: rgba(255,255,255,.05);
+    border: 1px solid var(--border); margin-bottom: 14px;
+  }
+  .status { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pending { background: rgba(255,196,0,.15); color: #ffd35c; }
+  .approved { background: rgba(0,255,178,.15); color: #7dffd8; }
+  .returned { background: rgba(255,255,255,.10); color: #b8d6d0; }
+
+  .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+  .impact-card { padding: 28px; border-radius: 26px; background: var(--panel); border: 1px solid var(--border); }
+  .impact-card b { display: block; font-size: 40px; color: #7dffd8; }
+  .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.10); margin-top: 18px; overflow: hidden; }
+  .bar div { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); }
+
+  footer {
+    position: relative; z-index: 5; padding: 45px 6vw; border-top: 1px solid rgba(255,255,255,.08);
+    color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+    background: rgba(2,10,14,.75); backdrop-filter: blur(6px); padding: 20px;
+  }
+  .modal.open { display: grid; }
+  .modal-box {
+    width: min(430px, 100%); text-align: center; padding: 38px 30px;
+    border-radius: 28px; background: #07202b; border: 1px solid rgba(0,255,178,.35);
+  }
+  .modal-icon {
+    width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 32px;
+    background: rgba(0,255,178,.15); border: 1px solid rgba(0,255,178,.4);
+  }
+
+  @media (max-width: 1000px) { .nav-links { display: none; } }
+  @media (max-width: 850px) {
+    .item-layout, .dashboard-grid, .form-grid { grid-template-columns: 1fr; }
+    nav { padding: 14px 4vw; }
+    .cta { padding: 9px 14px; font-size: 13px; }
+  }
+</style>
+</head>
+
+<body>
+
+<canvas id="wave"></canvas>
+<div class="noise"></div>
+
+<nav>
+  <div class="logo" onclick="go('home')">
+    <div class="logo-mark">S</div>
+    CampusSwap
+  </div>
+
+  <div class="nav-links">
+    <div class="nav-link active" data-page="home" onclick="go('home')">Home</div>
+    <div class="nav-link" data-page="browse" onclick="go('browse')">Browse</div>
+    <div class="nav-link" data-page="post" onclick="go('post')">Post Item</div>
+    <div class="nav-link" data-page="dashboard" onclick="go('dashboard')">Dashboard</div>
+    <div class="nav-link" data-page="impact" onclick="go('impact')">Impact</div>
+  </div>
+
+  <div class="nav-actions">
+    <button class="cta outline" onclick="go('login')">Log in</button>
+    <button class="cta" onclick="go('signup')">Sign up</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section class="page active" id="home">
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="pill">● Campus Circular Economy</div>
+
+      <h1>
+        Borrow what you need.<br>
+        <span class="gradient">Share what you have.</span>
+      </h1>
+
+      <p>
+        CampusSwap helps students borrow books, gadgets, lab kits, sports gear and
+        event equipment instead of buying new ones.
+      </p>
+
+      <div class="search">
+        <input id="homeSearch" placeholder="Search a calculator, microscope, camera, textbook…" />
+        <button onclick="searchItems()">Search</button>
+      </div>
+
+      <div class="hero-btns">
+        <button class="cta" onclick="go('signup')">Get started free</button>
+        <button class="cta outline" onclick="go('login')">I already have an account</button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat"><b>1,250+</b><span>Items reused</span></div>
+        <div class="stat"><b>₹86,000</b><span>Student savings</span></div>
+        <div class="stat"><b>320 kg</b><span>Waste avoided</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="eyebrow">How it works</div>
+      <h2>Turn idle campus items into shared resources</h2>
+      <p>Students can lend items they rarely use and borrow what they need for a few hours or days.</p>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="thumb">📤</div><div class="card-body"><h3>Post an item</h3><p>Add photos, condition, pickup point and lending duration.</p></div></div>
+      <div class="card"><div class="thumb">🔍</div><div class="card-body"><h3>Find what you need</h3><p>Search by category, hostel and availability.</p></div></div>
+      <div class="card"><div class="thumb">🤝</div><div class="card-body"><h3>Borrow safely</h3><p>Request an item, chat with the owner and arrange pickup.</p></div></div>
+      <div class="card"><div class="thumb">🌱</div><div class="card-body"><h3>Return and earn impact</h3><p>Every successful borrow adds to your sustainability score.</p></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="eyebrow">Trending near you</div>
+      <h2>Available on campus</h2>
+    </div>
+    <div class="grid" id="homeItems"></div>
+    <br><br>
+    <button class="cta" onclick="go('browse')">Browse all items</button>
+  </div>
+</section>
+
+<!-- BROWSE -->
+<section class="page" id="browse">
+  <div class="section">
+    <div class="section-head">
+      <div class="eyebrow">Campus marketplace</div>
+      <h2>Browse items to borrow</h2>
+      <p>Find items available around Unity Hostel & PG, PW Hostel, Narayana Hostel and campus events.</p>
+    </div>
+
+    <div class="search" style="margin:0 0 30px;">
+      <input id="browseSearch" placeholder="Search items…" oninput="renderItems()" />
+      <button onclick="renderItems()">Search</button>
+    </div>
+
+    <div class="grid" id="browseItems"></div>
+  </div>
+</section>
+
+<!-- ITEM DETAILS -->
+<section class="page" id="item">
+  <div class="section">
+    <div class="item-layout">
+      <div><div class="big-thumb" id="itemIcon">🧮</div></div>
+
+      <div class="glass">
+        <span class="tag" id="itemCategory">Electronics</span>
+        <h2 id="itemTitle">Scientific Calculator</h2>
+        <p id="itemDesc" style="color:var(--muted); margin-top:12px;">
+          Perfect for engineering exams and lab calculations. Includes batteries and a protective cover.
+        </p>
+
+        <div class="price-row">
+          <div>
+            <div class="price" id="itemPrice">₹20 / day</div>
+            <small style="color:var(--muted);">Refundable security: ₹100</small>
+          </div>
+          <span class="available">● Available</span>
+        </div>
+
+        <button class="btn" onclick="openRequest()">Request to Borrow</button>
+        <button class="btn ghost" onclick="go('browse')">Back to Browse</button>
+
+        <div class="specs">
+          <div class="spec"><span>Owner</span>Prasoon Verma</div>
+          <div class="spec"><span>Pickup</span><b id="itemPickup" style="font-weight:500;">Unity Hostel & PG</b></div>
+          <div class="spec"><span>Condition</span>Excellent</div>
+          <div class="spec"><span>Duration</span>Up to 3 days</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- POST -->
+<section class="page" id="post">
+  <div class="section">
+    <div class="section-head">
+      <div class="eyebrow">Share resources</div>
+      <h2>Post an item for others to borrow</h2>
+      <p>List something you already own but do not use every day.</p>
+    </div>
+
+    <div class="glass">
+      <div class="form-grid">
+        <div><label>Item name</label><input placeholder="e.g. Scientific calculator" /></div>
+        <div>
+          <label>Category</label>
+          <select>
+            <option>Electronics</option><option>Books</option><option>Lab Equipment</option>
+            <option>Sports</option><option>Event Gear</option><option>Furniture</option>
+          </select>
+        </div>
+        <div><label>Pickup location</label><input placeholder="e.g. Unity Hostel & PG Lobby" /></div>
+        <div>
+          <label>Lending duration</label>
+          <select>
+            <option>Few hours</option><option>1 day</option><option>Up to 3 days</option><option>Up to 1 week</option>
+          </select>
+        </div>
+        <div class="full">
+          <label>Description</label>
+          <textarea placeholder="Describe the item, its condition and anything the borrower should know."></textarea>
+        </div>
+        <div class="full">
+          <button class="btn" onclick="showModal('Item posted successfully!','Your listing is now visible to students on campus.')">Post Item</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="page" id="dashboard">
+  <div class="section">
+    <div class="section-head">
+      <div class="eyebrow">Your activity</div>
+      <h2>Student dashboard</h2>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="glass profile">
+        <div class="avatar">P</div>
+        <h3>Prasoon Verma</h3>
+        <p style="color:var(--muted); font-size:13px;">Unity Hostel & PG</p>
+
+        <div class="impact-box">
+          <b style="font-size:30px; color:#7dffd8;">7</b>
+          <p style="font-size:13px; color:var(--muted);">Items reused</p>
+          <b style="font-size:30px; color:#7dffd8; margin-top:16px;">₹3,450</b>
+          <p style="font-size:13px; color:var(--muted);">Money saved</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="glass" style="margin-bottom:20px;">
+          <h3>Borrow requests</h3><br>
+          <div class="request">
+            <div><b>Scientific Calculator</b><p style="color:var(--muted); font-size:13px;">Requested by Riya (PW Hostel) • 2 hours ago</p></div>
+            <span class="status pending">Pending</span>
+          </div>
+          <div class="request">
+            <div><b>Badminton Racket</b><p style="color:var(--muted); font-size:13px;">Requested by Kabir (Narayana Hostel) • Yesterday</p></div>
+            <span class="status approved">Approved</span>
+          </div>
+          <div class="request">
+            <div><b>DSLR Camera</b><p style="color:var(--muted); font-size:13px;">Returned by Meera • 3 days ago</p></div>
+            <span class="status returned">Returned</span>
+          </div>
+        </div>
+
+        <div class="glass">
+          <h3>Your listings</h3><br>
+          <div class="request">
+            <div><b>Scientific Calculator</b><p style="color:var(--muted); font-size:13px;">Pickup: Unity Hostel & PG • Available until Friday</p></div>
+            <span class="available">Active</span>
+          </div>
+          <div class="request">
+            <div><b>Python Textbook</b><p style="color:var(--muted); font-size:13px;">Pickup: Unity Hostel & PG • Available all semester</p></div>
+            <span class="available">Active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IMPACT -->
+<section class="page" id="impact">
+  <div class="section">
+    <div class="section-head">
+      <div class="eyebrow">Campus impact</div>
+      <h2>Small borrows. Big difference.</h2>
+      <p>Every reused item reduces unnecessary purchases, e-waste and campus clutter.</p>
+    </div>
+
+    <div class="impact-grid">
+      <div class="impact-card"><b>1,250+</b><p>Items reused this semester</p><div class="bar"><div style="width:82%"></div></div></div>
+      <div class="impact-card"><b>₹86,000</b><p>Total student savings</p><div class="bar"><div style="width:68%"></div></div></div>
+      <div class="impact-card"><b>320 kg</b><p>Estimated waste avoided</p><div class="bar"><div style="width:54%"></div></div></div>
+      <div class="impact-card"><b>480</b><p>Active student lenders</p><div class="bar"><div style="width:73%"></div></div></div>
+    </div>
+
+    <div class="glass" style="margin-top:30px;">
+      <h3>Hostel leaderboard</h3><br>
+      <div class="request"><div><b>Unity Hostel & PG</b><p style="color:var(--muted); font-size:13px;">312 items shared</p></div><span class="available">🥇 1st</span></div>
+      <div class="request"><div><b>PW Hostel</b><p style="color:var(--muted); font-size:13px;">268 items shared</p></div><span class="available">🥈 2nd</span></div>
+      <div class="request"><div><b>Narayana Hostel</b><p style="color:var(--muted); font-size:13px;">194 items shared</p></div><span class="available">🥉 3rd</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIN -->
+<section class="auth-page" id="login">
+  <div class="glass auth-box">
+    <div class="auth-head">
+      <div class="logo-mark">S</div>
+      <h2>Welcome back</h2>
+      <p>Log in to borrow and share on your campus.</p>
+    </div>
+
+    <div style="margin-bottom:16px;"><label>College email</label><input type="email" placeholder="prasoon@college.edu" /></div>
+    <div><label>Password</label><input type="password" placeholder="••••••••" /></div>
+
+    <div class="auth-row">
+      <label><input type="checkbox" /> Remember me</label>
+      <a>Forgot password?</a>
+    </div>
+
+    <button class="btn" onclick="showModal('Welcome back, Prasoon!','You are logged in from Unity Hostel & PG. Let\'s find something to borrow.','dashboard')">Log in</button>
+
+    <div class="switch">New to CampusSwap? <a onclick="go('signup')">Create an account</a></div>
+  </div>
+</section>
+
+<!-- SIGN UP -->
+<section class="auth-page" id="signup">
+  <div class="glass auth-box wide">
+    <div class="auth-head">
+      <div class="logo-mark">S</div>
+      <h2>Join CampusSwap</h2>
+      <p>Create your student account in under a minute.</p>
+    </div>
+
+    <div class="form-grid">
+      <div><label>Full name</label><input placeholder="Prasoon Verma" /></div>
+      <div><label>Student ID</label><input placeholder="Your student ID" /></div>
+      <div class="full"><label>College email</label><input type="email" placeholder="prasoon@college.edu" /></div>
+      <div>
+        <label>Department</label>
+        <select>
+          <option>Computer Science</option><option>Electronics</option><option>Mechanical</option>
+          <option>Design</option><option>Commerce</option>
+        </select>
+      </div>
+      <div>
+        <label>Hostel</label>
+        <select>
+          <option selected>Unity Hostel & PG</option>
+          <option>PW Hostel</option>
+          <option>Narayana Hostel</option>
+          <option>Day scholar</option>
+        </select>
+      </div>
+      <div><label>Password</label><input type="password" placeholder="Create password" /></div>
+      <div><label>Confirm password</label><input type="password" placeholder="Repeat password" /></div>
+      <div class="full check">
+        <input type="checkbox" id="terms" />
+        <span>I agree to return borrowed items on time and respect fellow students.</span>
+      </div>
+      <div class="full">
+        <button class="btn" onclick="showModal('Account created!','Welcome to CampusSwap, Prasoon. Start by browsing items or sharing one of yours.','browse')">Create account</button>
+      </div>
+    </div>
+
+    <div class="switch">Already have an account? <a onclick="go('login')">Log in</a></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div>© 2026 CampusSwap • Borrow. Share. Save.</div>
+  <div>Innovation Carnival Frontend Prototype by Prasoon Verma</div>
+</footer>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-icon">✅</div>
+    <h3 id="modalTitle">Request sent!</h3>
+    <p id="modalText" style="color:var(--muted); margin:12px 0 24px;">The item owner has been notified.</p>
+    <button class="btn" onclick="closeModal()">Done</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const items = [
+  { icon:"🧮", title:"Scientific Calculator", category:"Electronics", location:"Unity Hostel & PG", status:"Available", price:"₹20/day" },
+  { icon:"🔬", title:"Microscope", category:"Lab Equipment", location:"Science Block", status:"Available", price:"₹50/day" },
+  { icon:"📷", title:"DSLR Camera", category:"Electronics", location:"Media Club", status:"Available", price:"₹150/day" },
+  { icon:"🏸", title:"Badminton Racket", category:"Sports", location:"Sports Complex", status:"Available", price:"₹30/day" },
+  { icon:"📚", title:"Python Programming Book", category:"Books", location:"PW Hostel", status:"Available", price:"₹10/day" },
+  { icon:"🎥", title:"Projector", category:"Event Gear", location:"Student Center", status:"Available", price:"₹200/day" },
+  { icon:"🔌", title:"Fast Charger", category:"Electronics", location:"Narayana Hostel", status:"Available", price:"₹10/day" },
+  { icon:"🪑", title:"Study Chair", category:"Furniture", location:"PW Hostel", status:"Available", price:"₹40/day" },
+  { icon:"🧪", title:"Chemistry Lab Kit", category:"Lab Equipment", location:"Science Block", status:"Available", price:"₹60/day" },
+  { icon:"🎸", title:"Acoustic Guitar", category:"Event Gear", location:"Music Club", status:"Available", price:"₹80/day" },
+  { icon:"🧥", title:"Winter Jacket", category:"Fashion", location:"Unity Hostel & PG", status:"Available", price:"₹25/day" },
+  { icon:"🎮", title:"Gaming Controller", category:"Electronics", location:"Narayana Hostel", status:"Available", price:"₹50/day" }
+];
+
+let selectedItem = items[0];
+let afterModalPage = null;
+
+function go(page) {
+  document.querySelectorAll(".page, .auth-page").forEach(p => p.classList.remove("active"));
+  document.getElementById(page).classList.add("active");
+
+  document.querySelectorAll(".nav-link").forEach(n => {
+    n.classList.toggle("active", n.dataset.page === page);
+  });
+
+  window.scrollTo(0, 0);
+}
+
+function cardHTML(item, index) {
+  return `
+    <div class="card" onclick="openItem(${index})">
+      <div class="thumb">${item.icon}</div>
+      <div class="card-body">
+        <span class="tag">${item.category}</span>
+        <h3>${item.title}</h3>
+        <p>${item.location} • ${item.price}</p>
+        <div class="card-meta">
+          <span class="available">● ${item.status}</span>
+          <span>View →</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderHome() {
+  document.getElementById("homeItems").innerHTML =
+    items.slice(0, 4).map((item, i) => cardHTML(item, i)).join("");
+}
+
+function renderItems() {
+  const query = (document.getElementById("browseSearch").value || "").toLowerCase();
+  document.getElementById("browseItems").innerHTML = items
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) =>
+      item.title.toLowerCase().includes(query) ||
+      item.category.toLowerCase().includes(query) ||
+      item.location.toLowerCase().includes(query))
+    .map(({ item, i }) => cardHTML(item, i))
+    .join("");
+}
+
+function searchItems() {
+  document.getElementById("browseSearch").value = document.getElementById("homeSearch").value;
+  renderItems();
+  go("browse");
+}
+
+function openItem(index) {
+  selectedItem = items[index];
+  document.getElementById("itemIcon").textContent = selectedItem.icon;
+  document.getElementById("itemTitle").textContent = selectedItem.title;
+  document.getElementById("itemCategory").textContent = selectedItem.category;
+  document.getElementById("itemPrice").textContent = selectedItem.price.replace("/day", " / day");
+  document.getElementById("itemPickup").textContent = selectedItem.location;
+  document.getElementById("itemDesc").textContent =
+    `${selectedItem.title} is available for borrowing at ${selectedItem.location}. Please return it in the same condition after use.`;
+  go("item");
+}
+
+function openRequest() {
+  showModal("Request sent!", `Your borrow request for ${selectedItem.title} has been sent to the owner.`);
+}
+
+function showModal(title, text, nextPage) {
+  afterModalPage = nextPage || null;
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalText").textContent = text;
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.remove("open");
+  if (afterModalPage) { const p = afterModalPage; afterModalPage = null; go(p); }
+}
+
+renderHome();
+renderItems();
+
+/* ---------- 3D pointer wave (original version) ---------- */
+const canvas = document.getElementById("wave");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x04121a, .05);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 100);
+camera.position.set(0, 6, 18);
+camera.lookAt(0, 0, 0);
+
+const cols = 120, rows = 70, count = cols * rows;
+const positions = new Float32Array(count * 3);
+const colors = new Float32Array(count * 3);
+
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+const material = new THREE.PointsMaterial({
+  size: .09,
+  vertexColors: true,
+  transparent: true,
+  opacity: .9,
+  depthWrite: false
+});
+
+scene.add(new THREE.Points(geometry, material));
+
+let mx = 0, my = 0, tx = 0, ty = 0;
+
+addEventListener("pointermove", e => {
+  tx = (e.clientX / innerWidth - .5) * 2;
+  ty = (e.clientY / innerHeight - .5) * 2;
+});
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+function animate(time) {
+  requestAnimationFrame(animate);
+
+  mx += (tx - mx) * .06;
+  my += (ty - my) * .06;
+
+  const t = time * .0006;
+  let i = 0;
+
+  for (let x = 0; x < cols; x++) {
+    for (let z = 0; z < rows; z++) {
+      const px = (x - cols / 2) * .28;
+      const pz = (z - rows / 2) * .28;
+
+      const wave = Math.sin(px * .45 + t) * .55 + Math.cos(pz * .35 + t * 1.2) * .45;
+
+      const dx = px - mx * 7;
+      const dz = pz - my * 5;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+
+      const ripple = Math.sin(dist * .65 - t * 3.2) * Math.exp(-dist * .16) * 2.2;
+
+      positions[i] = px;
+      positions[i + 1] = wave + ripple;
+      positions[i + 2] = pz;
+
+      const glow = Math.max(0, ripple / 2.2);
+      colors[i] = .05 + glow * .15;
+      colors[i + 1] = .55 + glow * .45;
+      colors[i + 2] = .45 + glow * .35;
+
+      i += 3;
+    }
+  }
+
+  geometry.attributes.position.needsUpdate = true;
+  geometry.attributes.color.needsUpdate = true;
+
+  camera.position.x += (mx * 2 - camera.position.x) * .03;
+  camera.position.y += (3 - my * 1.5 - camera.position.y) * .03;
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+}
+
+animate(0);
+</script>
+
+</body>
+</html>
